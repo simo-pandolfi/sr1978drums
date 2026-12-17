@@ -1,0 +1,30 @@
+# sr1978drums - PE 1978 drum machine in Rust
+# Copyright (c) 2026 Simone Pandolfi
+# Rust port of py78drums - see README.md
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# Python bindings of the sr1978drums circuits, for the comparison with
+# py78drums. Standalone crate: not part of a workspace with sr1978drums,
+# excluded from the sr1978drums package, with its own Cargo.lock.
+
+[package]
+name = "sr1978drums_py"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[lib]
+# The module name seen by Python (`import sr1978drums_py`); it must match the
+# #[pymodule] function in src/lib.rs.
+name = "sr1978drums_py"
+crate-type = ["cdylib"]
+
+[dependencies]
+sr1978drums = { path = ".." }
+pyo3 = { version = "0.27", features = ["extension-module"] }
+numpy = "0.27"
+
+# Empty workspace: keeps this crate out of any workspace above it.
+[workspace]

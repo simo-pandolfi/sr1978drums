@@ -1,0 +1,9 @@
+# Code for x86-64-v3 (AVX2, FMA, BMI2; Intel Haswell 2013 and AMD Excavator
+# 2015 or later) instead of the baseline x86-64 (SSE2): the tonal voices cost
+# 6-8 % less, with outputs equal to the bit (Rust does not fuse multiplications
+# and additions into FMA on its own). The binaries do not run on older CPUs:
+# remove these lines (or set RUSTFLAGS, which replaces them) to build for the
+# baseline. Also applies to py_wrapper. Other targets (for example aarch64) are
+# not affected.
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-cpu=x86-64-v3"]

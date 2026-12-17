@@ -1,0 +1,11 @@
+target/
+plans/
+*.zip
+*.patch
+
+# Python bindings
+.venv/
+__pycache__/
+py_wrapper/results/
+*.pyd
+*.so

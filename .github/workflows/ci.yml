@@ -1,0 +1,85 @@
+# sr1978drums - PE 1978 drum machine in Rust
+# Copyright (c) 2026 Simone Pandolfi
+# Rust port of py78drums - see README.md
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# Continuous integration: the gates that are run before every delivery.
+# Linux runners only. rustfmt and clippy are pinned to one toolchain, so new
+# lints only appear when the pin is raised on purpose; tests and docs use the
+# latest stable. RUSTFLAGS replaces the flags of .cargo/config.toml, so the CI
+# builds for the baseline x86-64. libasound2-dev is needed by cpal, a
+# dependency of the sequencer example only: the MSRV job (rust-version in
+# Cargo.toml) checks the library, which does not need it.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  hygiene:
+    name: License headers and LF line endings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I scripts/check_repo.py
+
+  fmt:
+    name: rustfmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100
+        with:
+          components: rustfmt
+      - run: cargo fmt --check
+
+  clippy:
+    name: clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      - run: cargo clippy --locked --all-targets -- -D warnings
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      - run: cargo test --locked --release
+
+  doc:
+    name: rustdoc
+    runs-on: ubuntu-latest
+    env:
+      RUSTDOCFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      - run: cargo doc --locked --no-deps
+
+  msrv:
+    name: MSRV (Rust 1.85, library)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.85
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check --locked --lib

@@ -1,0 +1,28 @@
+[package]
+name = "sr1978drums"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+publish = false
+authors = ["Simone Pandolfi"]
+description = "Real-time Rust implementation of the PE 1978 drum machine (Practical Electronics, Jan 1978) using wave digital filters. Port of py78drums on the srwdf library."
+repository = "https://github.com/simo-pandolfi/sr1978drums"
+license = "MIT OR Apache-2.0"
+keywords = ["audio", "dsp", "wave-digital-filter", "drum-machine", "virtual-analog"]
+categories = ["multimedia::audio", "simulation"]
+readme = "README.md"
+exclude = ["py_wrapper", ".github", "scripts"]
+
+[dependencies]
+srwdf = { git = "https://github.com/simo-pandolfi/srwdf.git", tag = "v0.1.0" }
+
+[dev-dependencies]
+# Only for the `sequencer` example (real-time audio, pattern files).
+cpal = "0.18"
+serde_json = "1"
+
+[[example]]
+name = "sequencer"
+path = "examples/sequencer/main.rs"
+# Run the unit tests of the example (timing, allocations) with `cargo test`.
+test = true
