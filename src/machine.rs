@@ -232,7 +232,8 @@ pub struct Trimmers {
 }
 
 impl Default for Trimmers {
-    /// The py78drums values: VR4 of `*_PARAMS`, VR8U 90 kΩ, VR9 80 kΩ / 140 kΩ.
+    /// VR4 of `*_PARAMS` and VR8U 90 kΩ, as py78drums; VR9 34 kΩ / 186 kΩ
+    /// (py78drums: 80 kΩ / 140 kΩ).
     fn default() -> Self {
         Self {
             vr4: TonalVoice::ALL.map(|v| v.params().vr4),

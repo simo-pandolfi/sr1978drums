@@ -74,7 +74,7 @@ fn names_round_trip() {
 fn bus_load_gains_as_py78drums() {
     let cases = [
         (
-            NoiseVoices::VR9_POS_DEFAULT,
+            80e3 / 220e3, // the py78drums default
             0.8986810854515134,
             0.8916064480266815,
         ),

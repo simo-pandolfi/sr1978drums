@@ -54,7 +54,7 @@ VOICES = [
 def main():
     parser = bc.parse_args(__doc__.splitlines()[0], 48000.0)
     parser.add_argument("--vr8", type=float, default=None, help="VR8 wiper position (default 0.9)")
-    parser.add_argument("--vr9", type=float, default=None, help="VR9 wiper position (default 80k/220k)")
+    parser.add_argument("--vr9", type=float, default=None, help="VR9 wiper position (default 34k/220k)")
     parser.add_argument("--seed", type=int, default=1978, help="noise seed")
     args = parser.parse_args()
     if not args.show:

@@ -107,8 +107,9 @@ impl Collectors {
     pub const L_RSER: f64 = 61.662;
     /// Balance pot VR9, linear (Ω).
     pub const VR9: f64 = 220e3;
-    /// Default VR9 wiper position: VR9U = 80 kΩ, VR9L = 140 kΩ.
-    pub const VR9_POS_DEFAULT: f64 = 80e3 / 220e3;
+    /// Default VR9 wiper position: VR9U = 34 kΩ, VR9L = 186 kΩ (it was
+    /// 80 kΩ / 140 kΩ, the value of py78drums).
+    pub const VR9_POS_DEFAULT: f64 = 34e3 / 220e3;
     /// Output resistor R55 (Ω).
     pub const R55: f64 = 22e3;
     /// Output capacitor C31 (F).

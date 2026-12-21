@@ -12,6 +12,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   step lasts two clock periods and the output pulse one. Longer maracas and
   cymbals, the more the slower the tempo. The library does not change: the
   gate length is the caller's.
+- Default VR9 (`Collectors::VR9_POS_DEFAULT`, `Trimmers::default`): wiper at
+  34 kΩ / 220 kΩ (it was 80 kΩ / 220 kΩ, as py78drums).
 
 ## [0.1.0] - 2026-12-17
 

@@ -29,7 +29,7 @@ type Block<'py> = (
 #[pymethods]
 impl PyCollectors {
     /// `fs` in Hz; `vr9_pos` is the VR9 wiper position (0 to 1), default
-    /// as py78drums `NoiseVoices.VR9_POS_DEFAULT`.
+    /// `Collectors::VR9_POS_DEFAULT` (34 kΩ / 220 kΩ; py78drums 80 kΩ).
     #[new]
     #[pyo3(signature = (fs, vr9_pos = None))]
     pub fn new(fs: f64, vr9_pos: Option<f64>) -> Self {

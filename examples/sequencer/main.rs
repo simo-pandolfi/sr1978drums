@@ -17,7 +17,7 @@
 //!   --gain NAME=G      mix gain of bd, cl, lb, cd, hb or noise (default: py78drums GAIN)
 //!   --vr4 VOICE=OHM    VR4 of bd, cl, lb, cd or hb (default: py78drums values)
 //!   --vr8 POS          VR8 wiper position 0-1 (noise level, default 0.9)
-//!   --vr9 POS          VR9 wiper position 0-1 (snare against cymbals, default 80k/220k)
+//!   --vr9 POS          VR9 wiper position 0-1 (snare against cymbals, default 34k/220k)
 //!   --volume V         output level, 1 = default
 //!   --seed N           noise seed
 //!   --sample-rate N    ask the device for N Hz (default: its default rate); the

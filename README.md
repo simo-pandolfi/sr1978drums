@@ -98,13 +98,13 @@ chosen by ear (py78drums `GAIN`) and the output level belong to the
 application, not to the machine. `tick_with_noise` takes an external noise
 sample, for comparisons.
 
-Trimmers, with the py78drums values as defaults (`machine::Trimmers`):
+Trimmers, with the py78drums values as defaults except VR9 (`machine::Trimmers`):
 
 | Trimmer | Setter | Unit | Default |
 |---|---|---|---|
 | VR4 of each tonal voice | `set_vr4(TonalVoice, ohm)` | Ω, the potentiometer alone | 148–150 kΩ (`*_PARAMS`) |
 | VR8, noise level | `set_vr8(pos)` | wiper position 0–1 | 0.9 (VR8U = 90 kΩ) |
-| VR9, snare against cymbals and maracas | `set_vr9(pos)` | wiper position 0–1 | 80 kΩ / 220 kΩ |
+| VR9, snare against cymbals and maracas | `set_vr9(pos)` | wiper position 0–1 | 34 kΩ / 220 kΩ (py78drums 80 kΩ) |
 
 VR8 is not adjustable in py78drums (VR8U fixed at 90 kΩ). It sets the level
 of the whole noise section; from the default it can almost only attenuate

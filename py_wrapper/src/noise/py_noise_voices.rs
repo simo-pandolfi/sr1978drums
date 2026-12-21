@@ -50,8 +50,8 @@ pub struct PyNoiseVoices {
 
 #[pymethods]
 impl PyNoiseVoices {
-    /// `fs` in Hz; `vr9_pos`: VR9 wiper position (0 to 1), default as
-    /// py78drums.
+    /// `fs` in Hz; `vr9_pos`: VR9 wiper position (0 to 1), default
+    /// `NoiseVoices::VR9_POS_DEFAULT` (34 kΩ / 220 kΩ; py78drums 80 kΩ).
     #[new]
     #[pyo3(signature = (fs, vr9_pos = None))]
     pub fn new(fs: f64, vr9_pos: Option<f64>) -> Self {
