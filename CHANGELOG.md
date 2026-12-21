@@ -3,6 +3,16 @@
 All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+
+- `examples/sequencer`: the gates last the first half of the step (they were
+  20 ms), as the M252/M253 outputs: in SGS-ATES Technical Note 131, fig. 13, a
+  step lasts two clock periods and the output pulse one. Longer maracas and
+  cymbals, the more the slower the tempo. The library does not change: the
+  gate length is the caller's.
+
 ## [0.1.0] - 2026-12-17
 
 First public release.
@@ -31,4 +41,5 @@ First public release.
   package), comparisons with py78drums, bench of the voices, study of the
   working sample rate.
 
+[Unreleased]: https://github.com/simo-pandolfi/sr1978drums/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/simo-pandolfi/sr1978drums/releases/tag/v0.1.0

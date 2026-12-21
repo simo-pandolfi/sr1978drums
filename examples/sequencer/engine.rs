@@ -8,7 +8,9 @@
 //!
 //! Timing as py78drums `synthesize`: a step is a 16th note,
 //! `floor(60 / bpm / 4 · fs)` samples; the gate of every active line is on
-//! for the first 20 ms of the step. The engine reads the control values
+//! for the first half of the step, `floor(step / 2)` samples, as the M252/M253
+//! outputs (SGS-ATES Technical Note 131, fig. 13: a step lasts two clock
+//! periods and the output pulse one). The engine reads the control values
 //! (rhythm, BPM, play/stop) from atomics at step boundaries; it allocates
 //! nothing and takes no lock while rendering.
 
@@ -19,9 +21,6 @@ use cpal::{FromSample, Sample};
 use sr1978drums::machine::{Gates, Machine, STEM_NOISE, TonalVoice};
 
 use crate::patterns::Pattern;
-
-/// Gate length (s), py78drums `HIT_S`.
-pub const HIT_S: f64 = 0.020;
 
 /// Bus-to-output factor at volume 1: with the default GAIN and trimmers at 100
 /// BPM the rhythms of `pe78.json` peak at 0.03-0.10 V on the bus (ignored test
@@ -117,7 +116,6 @@ impl Engine {
         gains: Gains,
         volume: f64,
     ) -> Self {
-        let fs = machine.sample_rate();
         Self {
             machine,
             patterns,
@@ -129,13 +127,18 @@ impl Engine {
             step: 0,
             pos: 0,
             step_samples: 1,
-            hit_samples: (HIT_S * fs).round() as usize,
+            hit_samples: 0,
         }
     }
 
     /// Samples per step at `bpm` (py78drums `int(60 / bpm / 4 * fs)`).
     pub fn step_samples(bpm: f64, fs: f64) -> usize {
         ((60.0 / bpm / 4.0 * fs) as usize).max(1)
+    }
+
+    /// Gate samples of a step of `step_samples`: its first half.
+    pub fn hit_samples(step_samples: usize) -> usize {
+        step_samples / 2
     }
 
     /// Index of the rhythm being played.
@@ -162,6 +165,7 @@ impl Engine {
         }
         let bpm = f64::from_bits(self.shared.bpm.load(Ordering::Relaxed));
         self.step_samples = Self::step_samples(bpm, self.machine.sample_rate());
+        self.hit_samples = Self::hit_samples(self.step_samples);
     }
 
     /// One output sample (full scale ±1).
@@ -231,14 +235,39 @@ mod tests {
         )
     }
 
-    /// The engine plays the gates of py78drums `synthesize`, bit for bit.
+    /// The gate is the first half of the step, which follows the tempo.
+    #[test]
+    fn gate_is_half_the_step() {
+        assert_eq!(Engine::step_samples(120.0, 48_000.0), 6000);
+        assert_eq!(Engine::hit_samples(6000), 3000);
+        assert_eq!(Engine::step_samples(120.0, 44_100.0), 5512);
+        assert_eq!(Engine::hit_samples(5512), 2756);
+        assert_eq!(Engine::hit_samples(5513), 2756);
+
+        // A single rhythm line from step 0: the gate count of each step is
+        // half the step, at 120 and then at 90 BPM.
+        let (mut e, shared) = engine("pe78.json", 0, 120.0, 3);
+        for _ in 0..(4 * 6000) {
+            e.next_sample();
+        }
+        assert_eq!(e.hit_samples, 3000);
+        shared.set_bpm(90.0);
+        for _ in 0..6000 {
+            e.next_sample();
+        }
+        assert_eq!(e.step_samples, 8000);
+        assert_eq!(e.hit_samples, 4000);
+    }
+
+    /// The engine plays the gates of py78drums `synthesize`, bit for bit,
+    /// with the gate of half the step (py78drums to follow).
     #[test]
     fn timing_as_py78drums() {
         let (mut e, _) = engine("pe78.json", 3, 160.0, 9);
         let pats = patterns::load(&format!("{DIR}pe78.json")).unwrap();
         let p = &pats[3];
         let step = (60.0_f64 / 160.0 / 4.0 * FS) as usize;
-        let hit = (HIT_S * FS).round() as usize;
+        let hit = step / 2;
         let mut m = Machine::with_trimmers(FS, Trimmers::default(), 9);
         let n = step * (p.steps.len() + 2);
         for i in 0..n {

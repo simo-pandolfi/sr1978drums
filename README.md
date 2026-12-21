@@ -171,14 +171,15 @@ rhythms, `q` quits. Options: `--patterns FILE`, `--bpm N`, `--gain NAME=G`
 `--vr8 POS`, `--vr9 POS`, `--volume V`, `--seed N`, `--sample-rate N`.
 
 Timing as py78drums `synthesize`: 16th-note steps of `floor(60/bpm/4·fs)`
-samples, 20 ms gates; a snare step also sounds the hi bongo, through D6 as in
-the circuit. The machine runs at the rate of the device: its default rate, or
-the one asked with `--sample-rate N` (for example 96000), if the device
-supports it; otherwise the error lists the rates it supports. On Windows the
-device may offer only the rate of its default format, set in the Sound
-settings. Output level: a fixed factor (`MASTER_GAIN`), set so that the rhythms
-of `pe78.json` peak at 0.09 to 0.28 of full scale, with a margin for denser
-ones; `--volume` scales it, and the output is limited to ±1.
+samples, gates on for the first half of the step, as the M252/M253 outputs
+(SGS-ATES Technical Note 131, fig. 13); a snare step also sounds the hi bongo,
+through D6 as in the circuit. The machine runs at the rate of the device: its
+default rate, or the one asked with `--sample-rate N` (for example 96000), if
+the device supports it; otherwise the error lists the rates it supports. On
+Windows the device may offer only the rate of its default format, set in the
+Sound settings. Output level: a fixed factor (`MASTER_GAIN`), set so that the
+rhythms of `pe78.json` peak at 0.09 to 0.28 of full scale, with a margin for
+denser ones; `--volume` scales it, and the output is limited to ±1.
 
 Rhythm files (JSON) are made from a py78drums pattern file by
 `py_wrapper/tools/convert_patterns.py`; `examples/patterns/pe78.json` comes
