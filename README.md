@@ -10,7 +10,7 @@ circuit is checked against py78drums running on the corrected pywdf
 ([pywdf-ref](https://github.com/simo-pandolfi/pywdf-ref)), through the Python
 bindings in [`py_wrapper/`](py_wrapper/README.md).
 
-**Status: version 0.1.0.** The whole machine (`machine::Machine`): the five
+**Status: version 0.1.1.** The whole machine (`machine::Machine`): the five
 tonal voices, with the D6 link of the hi bongo to the snare; the four noise
 voices (snare, long and short cymbal, maracas) with their collectors and
 output; the output bus; the trimmers VR4, VR8, VR9; a noise generator; a
