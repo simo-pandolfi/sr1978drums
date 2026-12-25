@@ -1,0 +1,6 @@
+# LTspice writes its results next to the schematic: track only the sources.
+*
+!.gitignore
+!*.asc
+!*.asy
+!*.md

@@ -5,12 +5,14 @@ Electronics*, January 1978 (PE78), modelled with wave digital filters (WDF).
 It is the Rust port of [py78drums](https://github.com/simo-pandolfi/py78drums)
 (`pe78/`), built on the [srwdf](https://github.com/simo-pandolfi/srwdf) library.
 
-The primary goal of the port is runtime performance (cost per sample). Every
-circuit is checked against py78drums running on the corrected pywdf
-([pywdf-ref](https://github.com/simo-pandolfi/pywdf-ref)), through the Python
-bindings in [`py_wrapper/`](py_wrapper/README.md).
+The primary goal of the port is runtime performance (cost per sample). Up to
+version 0.1.1 every circuit was checked against py78drums running on the
+corrected pywdf ([pywdf-ref](https://github.com/simo-pandolfi/pywdf-ref)),
+through the Python bindings in [`py_wrapper/`](py_wrapper/README.md). Since
+version 0.2.0 the noise section departs from it: see
+[Differences from py78drums](#differences-from-py78drums).
 
-**Status: version 0.1.1.** The whole machine (`machine::Machine`): the five
+**Status: version 0.2.0.** The whole machine (`machine::Machine`): the five
 tonal voices, with the D6 link of the hi bongo to the snare; the four noise
 voices (snare, long and short cymbal, maracas) with their collectors and
 output; the output bus; the trimmers VR4, VR8, VR9; a noise generator; a
@@ -26,7 +28,7 @@ measurable.
 | Repository | Version | Role |
 |---|---|---|
 | srwdf | `v0.1.0` | WDF library (dependency) |
-| py78drums | `v0.2.0-rc.2` | Python model, reference for every circuit |
+| py78drums | `v0.2.0-rc.2` | Python model, reference up to version 0.1.1 |
 | pywdf-ref | `7cdf940` | corrected pywdf under py78drums |
 
 ## Structure
@@ -43,7 +45,8 @@ Modules are organised by layer. Each one comes from a part of py78drums:
 | `voices::tonal` | `TwinTDrum` (edge detector, twin-T, CD4011A), `TwinTDrumD6` and `TonalDrumD6` (hi bongo with D6), `TonalDrum` (with C21), parameters of the five voices | `pe78/twint.py` (`TwinTDrum`), `pe78/drums.py` (`TonalDrum`, `*_PARAMS`) |
 | `voices::noise::NoiseVoices` | snare, long and short cymbal, maracas: noise source, snare front end (TR5 + D7), maracas root, bases root (TR3, TR4), collectors | `pe78/noise_voices.py` (`NoiseVoices`), `pe78/noise.py` |
 | `voices::noise::Collectors` | collectors of TR3/TR4, VR9, output R55/C31 on RLoad | `pe78/noise_voices.py`, `NoiseVoices` section C |
-| `voices::noise::source` | noise level (B1, VR8) and `NoiseGenerator` | `pe78/noise.py` |
+| `voices::noise::source` | noise source TR2, VR8 and `NoiseGenerator` | `pe78/noise.py`, with another model of TR2 |
+| `spacing` | `NoiseSpacing`: cymbals and maracas never start together | (none) |
 | `machine` | `Machine`: all the voices in the order of the py78drums sequencer, output bus with `bus_load_gains`, trimmers, sample rate | `sequencer/wdf_rithm.py` (`synthesize`, without the patterns), `pe78/drums.py` (`bus_load_gains`) |
 
 The snare drives the hi bongo line through D6 as in py78drums: at every sample
@@ -54,6 +57,33 @@ sample (the order of the py78drums sequencer).
 The two variants of the twin-T voice share one generic core (`TwinTCore`):
 `TwinTDrum` (13 leaves, 3 nonlinear ports) and `TwinTDrumD6` (14 leaves,
 4 ports, the fourth is D6). Both are concrete types, with no dynamic dispatch.
+
+### Differences from py78drums
+
+**TR2 is a voltage source.** The noise comes from the base-emitter junction of
+TR2 in avalanche. py78drums, like the LTspice schematic it follows, replaces
+it with an ideal current source: the noise node, on the wiper of VR8, then sees
+only the 90 kΩ towards +12 V. The attack of the cymbals reached the base of
+TR3 through that node and, while the tail of a snare roll kept TR3 close to
+conduction, made a loud click. A junction in avalanche holds its voltage, so
+the node sees the two parts of VR8 in parallel (9 kΩ at the default) and the
+click after the roll is gone. The snare keeps its level; the cymbals and the
+maracas are about 6 dB louder, and VR8 acts differently on them (see
+[The machine](#the-machine)). The density of the TR2 noise is set to keep the
+level of the snare, not measured on a transistor.
+
+**Cymbals and maracas never start together.** They share TR4: when long and
+short cymbal start on the same sample, TR4 turns on at once and L2 makes a
+click (21 mV on the noise output, 4 mV for the long cymbal alone). `Machine`
+delays the gates that coincide so that they start 2 ms apart, in the order long
+cymbal, short cymbal, maracas; the click goes down to 5 mV. Each gate keeps
+its length, and a line that starts alone is not delayed. This is not in the
+magazine circuit: `Machine::set_noise_spacing(0.0)` turns it off. A long cymbal
+that starts after a short one still clicks.
+
+`ltspice/PE78_noise_voices_spacing.asc` is the LTspice schematic of the noise
+section with this model of TR2; one run plays the two cymbals together, then
+2 ms apart.
 
 ### The nonlinear root
 
@@ -73,8 +103,8 @@ keeps its last iterate and is counted (`nonconverged`) instead of raising an
 error; the dense solves use the crate's own `linalg` on fixed-size arrays. Its
 tests (`tests/nlroot.rs`) compare it with references computed without the WDF
 (bisection, nodal Newton, trapezoidal rule); the tonal voices compare it with
-py78drums (`py_wrapper/tools/compare_tonal.py`), the noise voices too
-(`py_wrapper/tools/compare_noise.py`).
+py78drums (`py_wrapper/tools/compare_tonal.py`), and so did the noise voices up to
+version 0.1.1 (`py_wrapper/tools/compare_noise.py`).
 
 The snare front end has a two-dimensional Newton of its own, on the TR5 base
 current and the D7 voltage (the composite port of py78drums); it uses
@@ -107,9 +137,10 @@ Trimmers, with the py78drums values as defaults except VR9 (`machine::Trimmers`)
 | VR9, snare against cymbals and maracas | `set_vr9(pos)` | wiper position 0–1 | 34 kΩ / 220 kΩ (py78drums 80 kΩ) |
 
 VR8 is not adjustable in py78drums (VR8U fixed at 90 kΩ). It sets the level
-of the whole noise section; from the default it can almost only attenuate
-(+0.2 dB at 100 kΩ, about −7 dB at 10 kΩ, measured on py78drums and checked
-in `tests/machine.rs`). The gate switching voltage `vm` of the CD4011A is a
+of the whole noise section, a little more for the cymbals and the maracas than
+for the snare: from the default, about +4 dB (snare) and +5 to +6 dB (the
+others) at 1, −6 and −8 dB at 0.6, −10 and −13 dB at 0.3 (checked in
+`tests/machine.rs`). The gate switching voltage `vm` of the CD4011A is a
 chip constant.
 
 `set_sample_rate(fs)` rebuilds the voices at rest with the same trimmers; it

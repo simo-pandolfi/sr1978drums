@@ -8,7 +8,7 @@
 //! Electronics, Jan 1978, Fig. 6). Port of py78drums `pe78/noise_voices.py`
 //! (`NoiseVoices`) and `pe78/noise.py`.
 //!
-//! The voices share the noise of TR2 (B1) through node N, and the two
+//! The voices share the noise of TR2 through node N, and the two
 //! collectors share the balance pot VR9 and the output R55/C31: they are one
 //! circuit, [`NoiseVoices`], made of four sections:
 //!
@@ -23,7 +23,7 @@
 //! the previous sample); M (with the TR4 base, ENV, as a Thevenin of the
 //! previous sample); B (with V_C27 of this sample and V_C26 of the previous
 //! one); C (with the collector currents `hFE·I_b`). The noise level is
-//! [`source`] (`pe78/noise.py`).
+//! [`source`], where the model departs from py78drums since version 0.2.0.
 
 pub mod bases;
 pub mod collectors;
@@ -53,9 +53,9 @@ pub struct NoiseVoices {
     /// Section C: collectors and output.
     pub collectors: Collectors,
     fs: f64,
-    noise_amp: f64,
     vr8_pos: f64,
-    vr8u: f64,
+    /// Node N per unit of the noise sample (V).
+    noise_v: f64,
     on_lc: bool,
     on_sc: bool,
     on_mr: bool,
@@ -131,7 +131,7 @@ impl NoiseVoices {
 
     /// Default VR9 wiper position (see [`Collectors`]).
     pub const VR9_POS_DEFAULT: f64 = Collectors::VR9_POS_DEFAULT;
-    /// Default VR8 wiper position (VR8U = 90 kΩ, see [`source`]).
+    /// Default VR8 wiper position (VR8U 90 kΩ, see [`source`]).
     pub const VR8_POS_DEFAULT: f64 = source::VR8_POS_DEFAULT;
 
     /// The noise voices at sample rate `fs` (Hz), VR9 at `vr9_pos` (0 to 1),
@@ -143,9 +143,8 @@ impl NoiseVoices {
             bases: bases::bases_root(fs),
             collectors: Collectors::new(fs, vr9_pos),
             fs,
-            noise_amp: source::noise_amp(fs),
             vr8_pos: source::VR8_POS_DEFAULT,
-            vr8u: source::VR8U,
+            noise_v: Self::noise_volts(fs, source::VR8_POS_DEFAULT),
             on_lc: false,
             on_sc: false,
             on_mr: false,
@@ -173,14 +172,22 @@ impl NoiseVoices {
         self.collectors.vr9_pos()
     }
 
-    /// Set the VR8 wiper position (0 to 1): VR8U, between node N and +12 V, is
-    /// both the resistance of the noise source seen from C28 and C29 and the
-    /// factor from the B1 current to its Thevenin voltage. Not in py78drums
-    /// (VR8U fixed at 90 kΩ, the default here).
+    /// Thevenin voltage at node N per unit of the noise sample (V).
+    fn noise_volts(fs: f64, vr8_pos: f64) -> f64 {
+        source::noise_amp(fs) * vr8_pos
+    }
+
+    /// Set the VR8 wiper position (0 to 1): both the resistance seen from C28
+    /// and C29 and the share of the TR2 noise at node N (see [`source`]).
     pub fn set_vr8(&mut self, pos: f64) {
         self.vr8_pos = pos;
-        self.vr8u = source::vr8u(pos);
-        if self.bases.leaves.3.set_resistance(self.vr8u) {
+        self.noise_v = Self::noise_volts(self.fs, pos);
+        if self
+            .bases
+            .leaves
+            .3
+            .set_resistance(source::vr8_resistance(pos))
+        {
             self.bases.request_refresh();
         }
     }
@@ -264,10 +271,7 @@ impl NoiseVoices {
 
         // B: bases (TR3, TR4) with the shared noise node.
         self.bases.leaves.0.set_voltage(v_c27);
-        self.bases
-            .leaves
-            .3
-            .set_voltage(noise * self.noise_amp * self.vr8u);
+        self.bases.leaves.3.set_voltage(noise * self.noise_v);
         self.bases.cycle();
         let v = *self.bases.v_nodes();
         (self.v_b3, self.v_n, self.v_env) = (v[0], v[1], v[2]);
@@ -294,9 +298,9 @@ impl NoiseVoices {
         self.fs
     }
 
-    /// B1 current per unit of the noise sample (A).
+    /// TR2 voltage per unit of the noise sample (V).
     pub fn noise_amp(&self) -> f64 {
-        self.noise_amp
+        source::noise_amp(self.fs)
     }
 
     /// V_C27 after the last tick (V).

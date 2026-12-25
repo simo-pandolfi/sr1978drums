@@ -54,6 +54,9 @@ folder is passed to pe78 through `PYWDF_ROOT`, the rule py78drums uses for
 its own tests and tools. Check out the reference versions first (py78drums
 `v0.2.0-rc.2`, pywdf-ref `7cdf940`): the report records the commits.
 
+`compare_noise` applies up to sr1978drums 0.1.1: since 0.2.0 the model of the
+noise source TR2 is not the one of py78drums (see the main README).
+
 ## Bench
 
 ```powershell
@@ -138,7 +141,7 @@ tools/
   compare_engine.py           shared: options, reference loading, metrics, report
   compare_collectors.py       Collectors vs NoiseVoices section C
   compare_tonal.py            TonalDrum, TwinTDrum vs py78drums TonalDrum
-  compare_noise.py            NoiseVoices, TonalDrumD6 vs py78drums NoiseVoices, TonalDrum(d6=True)
+  compare_noise.py            (up to version 0.1.1) NoiseVoices, TonalDrumD6 vs py78drums NoiseVoices, TonalDrum(d6=True)
   bench_common.py             shared: output folder, report, WAV, decay times
   bench_tonal.py              bench of the tonal voices
   bench_noise.py              bench of the noise voices

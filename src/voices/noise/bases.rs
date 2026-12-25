@@ -13,7 +13,7 @@
 //! | 0 B3 (TR3 base) | | 0 R50 source (V = V_C27) | B3–GND | | 0 TR3 base-emitter | B3–GND |
 //! | 1 N (noise node) | | 1 R51 | B3–GND | | 1 TR4 base-emitter | ENV–GND |
 //! | 2 ENV (TR4 base) | | 2 C28 | B3–N | | | |
-//! | | | 3 noise Norton (VR8U) | N–GND | | | |
+//! | | | 3 TR2 noise through VR8 | N–GND | | | |
 //! | | | 4 C29 | N–ENV | | | |
 //! | | | 5 long cymbal branch | GND–ENV | | | |
 //! | | | 6 short cymbal branch | GND–ENV | | | |
@@ -92,7 +92,7 @@ pub fn bases_root(fs: f64) -> BasesRoot {
         ResistiveVoltageSource::new(super::SnareFrontEnd::R50),
         Resistor::new(Nv::R51),
         Capacitor::new(Nv::C28, fs),
-        ResistiveVoltageSource::new(source::VR8U),
+        ResistiveVoltageSource::new(source::vr8_resistance(source::VR8_POS_DEFAULT)),
         Capacitor::new(Nv::C29, fs),
         lc,
         sc,

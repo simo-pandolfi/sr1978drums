@@ -10,15 +10,14 @@
 //! * at rest, without noise, everything stays at exactly 0;
 //! * every voice converges, with small residuals in the three nonlinear
 //!   roots;
-//! * long cymbal without noise: ENV peak and time above 0.5 V, against the
-//!   same measurement on py78drums (0.630871083572522 V, 0.8105 s at 48 kHz,
-//!   17 ms gate);
-//! * snare without noise: V_C27 peak and the HB line during the gate, against
-//!   py78drums (2.9834454405569693 V; 4.818853445881929 V behind
-//!   344.5444423826313 Ω after 100 samples);
+//! * long cymbal without noise: ENV peak and time above 0.5 V (48 kHz, 17 ms
+//!   gate), and snare without noise: V_C27 peak and the HB line during the
+//!   gate, against the values of this model in version 0.2.0. Up to 0.1.1
+//!   the references were py78drums, whose TR2 is a current source: they
+//!   differ by less than 0.02 % (ENV 0.630871 V, 0.8105 s; V_C27 2.983445 V);
+//! * a snare roll does not change the attack of the cymbals;
 //! * a snare hit triggers the hi bongo through D6, an idle snare does not.
 //!
-//! The comparison with py78drums is `py_wrapper/tools/compare_noise.py`.
 //! Run with `--nocapture` to print the measurements.
 
 #![deny(unused_must_use)]
@@ -110,8 +109,8 @@ fn long_cymbal_envelope() {
     }
     let t = above as f64 / FS;
     println!("long cymbal: ENV peak {env_max:.15} V, above 0.5 V for {t} s");
-    assert!((env_max - 0.630871083572522).abs() < 1e-9);
-    assert_eq!(above, (0.8105 * FS).round() as usize);
+    assert!((env_max - 0.630856372720643).abs() < 1e-9);
+    assert_eq!(above, 38_897);
 }
 
 #[test]
@@ -128,9 +127,38 @@ fn snare_front_end_and_hb_line() {
         }
     }
     println!("snare: V_C27 peak {c27_max:.15} V; HB line after 100 samples {line:?}");
-    assert!((c27_max - 2.9834454405569693).abs() < 1e-9);
-    assert!((line.0 - 4.818853445881929).abs() < 1e-9);
-    assert!((line.1 - 344.5444423826313).abs() < 1e-6);
+    assert!((c27_max - 2.982935024881086).abs() < 1e-9);
+    assert!((line.0 - 4.818853450795904).abs() < 1e-9);
+    assert!((line.1 - 344.5444423826315).abs() < 1e-6);
+}
+
+/// Long and short cymbal together, without noise, one step after four snare
+/// hits: the peak is not above the one without the snare (up to version
+/// 0.1.1 it was 7 times higher at 160 BPM). An ngspice simulation of the
+/// circuit gives 20 mV in both cases at 160 BPM.
+#[test]
+fn a_snare_roll_does_not_change_the_cymbal_attack() {
+    let peak = |bpm: f64, roll: bool| {
+        let step = (15.0 / bpm * FS) as usize;
+        let mut v = nv();
+        let mut p = 0.0_f64;
+        for k in 0..4 * step + 1920 {
+            let on = |b: bool| if b { V_GATE } else { 0.0 };
+            let sd = on(roll && k < 4 * step && k % step < step / 2);
+            let cy = on(k >= 4 * step);
+            let y = v.tick(sd, cy, cy, 0.0, 0.0, None);
+            if k >= 4 * step {
+                p = p.max(y.abs());
+            }
+        }
+        p
+    };
+    for bpm in [100.0, 160.0, 200.0] {
+        let (roll, alone) = (peak(bpm, true), peak(bpm, false));
+        println!("{bpm} BPM: after a roll {roll:.4} V, alone {alone:.4} V");
+        assert!((0.018..0.025).contains(&alone));
+        assert!(roll < 1.02 * alone);
+    }
 }
 
 /// The snare drives the hi bongo line through D6 (py78drums C13): a snare

@@ -47,6 +47,7 @@
 
 use crate::devices::cd4011::Cd4011Gate;
 use crate::devices::m253;
+use crate::spacing::{self, NoiseSpacing};
 use crate::voices::noise::source::NoiseGenerator;
 use crate::voices::noise::{Collectors, NoiseVoices};
 use crate::voices::tonal::{TonalDrum, TonalDrumD6, TonalParams};
@@ -232,7 +233,7 @@ pub struct Trimmers {
 }
 
 impl Default for Trimmers {
-    /// VR4 of `*_PARAMS` and VR8U 90 kΩ, as py78drums; VR9 34 kΩ / 186 kΩ
+    /// VR4 of `*_PARAMS` and VR8U 90 kΩ, values of py78drums; VR9 34 kΩ / 186 kΩ
     /// (py78drums: 80 kΩ / 140 kΩ).
     fn default() -> Self {
         Self {
@@ -251,6 +252,9 @@ pub struct Machine {
     tonal: [TonalDrum; 4],
     hb: TonalDrumD6,
     noise: NoiseVoices,
+    /// Seconds between the starts of the noise triggers, and its state.
+    spacing_s: f64,
+    spacing: NoiseSpacing,
     generator: NoiseGenerator,
     g_noise: f64,
     g_tonal: f64,
@@ -292,6 +296,8 @@ impl Machine {
             tonal,
             hb,
             noise,
+            spacing_s: spacing::DEFAULT_S,
+            spacing: NoiseSpacing::new(fs, spacing::DEFAULT_S),
             generator: NoiseGenerator::new(seed),
             g_noise: 1.0,
             g_tonal: 1.0,
@@ -329,9 +335,20 @@ impl Machine {
     pub fn set_sample_rate(&mut self, fs: f64) {
         let generator = self.generator.clone();
         let idle_skip = self.idle_skip;
+        let spacing_s = self.spacing_s;
         *self = Self::with_trimmers(fs, self.trimmers, 0);
         self.generator = generator;
         self.idle_skip = idle_skip;
+        self.set_noise_spacing(spacing_s);
+    }
+
+    /// Least time (s) between the starts of the long cymbal, short cymbal and
+    /// maracas gates (default [`spacing::DEFAULT_S`]); 0: gates unchanged, as
+    /// in the magazine circuit. See [`spacing`]. Takes effect with all three
+    /// gates off.
+    pub fn set_noise_spacing(&mut self, seconds: f64) {
+        self.spacing_s = seconds;
+        self.spacing = NoiseSpacing::new(self.fs, seconds);
     }
 
     /// Skip the idle voices (default `true`). With `false` every voice is
@@ -402,6 +419,7 @@ impl Machine {
     /// voltage on the bus (V).
     #[inline]
     pub fn tick_with_noise(&mut self, gates: &Gates, noise: f64) -> f64 {
+        let gates = &self.spacing.tick(gates);
         let v = |t: Trigger| if gates[t as usize] { m253::V_ON } else { 0.0 };
         let limit = self.quiet_samples;
         let skip = self.idle_skip;

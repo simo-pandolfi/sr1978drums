@@ -41,4 +41,5 @@ pub mod devices;
 pub mod linalg;
 pub mod machine;
 pub mod nlroot;
+pub mod spacing;
 pub mod voices;

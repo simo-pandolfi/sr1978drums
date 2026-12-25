@@ -8,6 +8,9 @@
 (``TonalDrumD6``) with py78drums ``NoiseVoices`` (``pe78/noise_voices.py``)
 and ``TonalDrum(..., d6=True)``.
 
+Applies to sr1978drums up to version 0.1.1: since 0.2.0 the noise source TR2
+is modelled differently and the cases of the noise voices are out of tolerance.
+
 Run from the ``py_wrapper`` folder, after ``maturin develop --release``::
 
     python -m tools.compare_noise [--py78drums PATH] [--pywdf PATH] [--out DIR]

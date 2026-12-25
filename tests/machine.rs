@@ -193,12 +193,14 @@ fn set_sample_rate_keeps_trimmers() {
     }
 }
 
-/// VR8: the default is the VR8U of py78drums; a change at rest equals the
-/// value set at construction; the level follows the measurement on pe78.
+/// VR8: a change at rest equals the value set at construction; the level of
+/// each voice against the default.
 #[test]
 fn vr8_level() {
-    assert_eq!(source::vr8u(source::VR8_POS_DEFAULT), source::VR8U);
-    assert_eq!(source::vr8u(0.0), source::VR8U_MIN);
+    assert!((source::vr8_resistance(source::VR8_POS_DEFAULT) - 9e3).abs() < 1e-6);
+    for end in [0.0, 1.0] {
+        assert_eq!(source::vr8_resistance(end), source::VR8_MIN);
+    }
 
     // Change at rest (no noise yet) = value set before the first tick.
     let hit = |k: usize| {
@@ -224,13 +226,13 @@ fn vr8_level() {
         assert_eq!(ya.to_bits(), yb.to_bits(), "{k}");
     }
 
-    // Level against VR8U = 90 kΩ, py78drums measured with a subclass (one hit
-    // per voice, 48 kHz, 0.4 s): SD, LC, SC, MR.
+    // Level against the default (dB; one hit per voice, 48 kHz, 0.4 s, 64
+    // seeds) in version 0.2.0: SD, LC, SC, MR.
     let reference = [
-        (0.1, [-7.13, -6.13, -7.20, -7.01]),
-        (0.3, [-2.88, -2.02, -2.57, -2.50]),
-        (0.6, [-0.86, -0.56, -0.75, -0.73]),
-        (1.0, [0.19, 0.12, 0.16, 0.16]),
+        (0.1, [-11.02, -18.90, -18.29, -18.35]),
+        (0.3, [-9.52, -13.28, -12.71, -12.79]),
+        (0.6, [-6.03, -8.01, -7.48, -7.58]),
+        (1.0, [3.70, 5.66, 4.96, 5.16]),
     ];
     let n = (0.4 * FS) as usize;
     let rms = |pos: f64, voice: usize| {
@@ -255,7 +257,7 @@ fn vr8_level() {
         let db: Vec<f64> = (0..4)
             .map(|v| 20.0 * (rms(pos, v) / base[v]).log10())
             .collect();
-        println!("VR8 {pos}: {db:.2?} dB (py78drums {db_ref:?})");
+        println!("VR8 {pos}: {db:.2?} dB (reference {db_ref:?})");
         for v in 0..4 {
             assert!(
                 (db[v] - db_ref[v]).abs() < 0.3,

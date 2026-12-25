@@ -4,53 +4,48 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Noise source TR2 / B1: the level of the noise (py78drums `pe78/noise.py`).
+//! Noise source TR2 and its level trimmer VR8.
 //!
 //! TR2 (base-emitter junction in avalanche, collector open) is the noise
 //! source shared by the snare (through C28 to the TR3 base) and the cymbals
-//! (through C29 to the TR4 base). The LTspice reference models it as
-//! `B1: I = -white(2e6*time)*4e-6` into the noise node N, pulled to +12 V by
-//! VR8U. Below a few hundred kHz its spectrum is flat, with one-sided density
-//! `σ_u·√(2/B1_RATE)`, `σ_u = B1_I_PP/√12`.
+//! (through C29 to the TR4 base). VR8 (100 kΩ) goes from +12 V to the emitter
+//! of TR2; its wiper is the noise node N. `pos` = VR8U / VR8, with VR8U
+//! between N and +12 V: at 1 the wiper is on TR2 (loudest).
+//!
+//! A junction in avalanche holds its voltage: TR2 is a noise voltage source,
+//! and for the signals both ends of VR8 are fixed voltages. Node N is then
+//! the Thevenin equivalent of the pot: the TR2 noise times `VR8U / VR8`,
+//! behind `VR8U·VR8L / VR8` ([`vr8_resistance`]). The resistance of the
+//! junction itself is neglected (up to 10 kΩ it changes little).
+//!
+//! Up to version 0.1.1, as in py78drums (`pe78/noise.py`), TR2 was an ideal
+//! current source: N saw VR8U alone (90 kΩ) and the attack of the cymbals
+//! reached the TR3 base through C29 and C28, a click after a snare roll.
 //!
 //! The voices take a unit-variance noise sample per sample; [`noise_amp`]
-//! gives the B1 current per unit of that sample, so that the density equals
-//! the one of B1 at any sample rate. [`NoiseGenerator`] makes those samples.
-//!
-//! VR8 (100 kΩ) sets the noise level: py78drums keeps VR8U fixed at 90 kΩ;
-//! here it is a wiper position ([`vr8u`], `NoiseVoices::set_vr8`). With an
-//! ideal current source only VR8U matters: the other part of VR8 is in series
-//! with the source.
+//! gives the TR2 voltage per unit of that sample, so that the density is the
+//! same at any sample rate. [`NoiseGenerator`] makes those samples.
 
-/// Rate of new values of `white()` in B1 (1/s).
-pub const B1_RATE: f64 = 2e6;
-/// Scale of `white()` in B1: current in [−2, 2] µA (A).
-pub const B1_I_PP: f64 = 4e-6;
 /// Noise level trimmer VR8 (Ω).
 pub const VR8: f64 = 100e3;
-/// VR8 between node N and +12 V, setting of the LTspice reference (Ω).
-pub const VR8U: f64 = 90e3;
-/// Default VR8 wiper position: [`VR8U`] / [`VR8`].
-pub const VR8_POS_DEFAULT: f64 = VR8U / VR8;
-/// Smallest VR8U (Ω): the wiper at 0 leaves node N tied to +12 V through
-/// this resistance, as VR9 in the collectors.
-pub const VR8U_MIN: f64 = 1.0;
+/// Default VR8 wiper position: VR8U 90 kΩ, VR8L 10 kΩ.
+pub const VR8_POS_DEFAULT: f64 = 0.9;
+/// Smallest resistance of node N (Ω), with the wiper at either end.
+pub const VR8_MIN: f64 = 1.0;
+/// One-sided density of the TR2 noise voltage (V/√Hz). Not measured on a
+/// transistor: it gives the snare the level it had up to version 0.1.1.
+pub const TR2_DENSITY: f64 = 3.314e-5;
 
-/// VR8U (Ω) for a VR8 wiper position `pos` (0 to 1), at least [`VR8U_MIN`].
-pub fn vr8u(pos: f64) -> f64 {
-    (pos * VR8).max(VR8U_MIN)
+/// Resistance of node N (Ω) for a VR8 wiper position `pos` (0 to 1), both
+/// ends of VR8 at fixed voltages: `VR8U·VR8L / VR8`, at least [`VR8_MIN`].
+pub fn vr8_resistance(pos: f64) -> f64 {
+    (VR8 * pos * (1.0 - pos)).max(VR8_MIN)
 }
 
-/// One-sided current density of B1 (A/√Hz), about 1.155e-9.
-pub fn noise_density() -> f64 {
-    B1_I_PP / 12.0_f64.sqrt() * (2.0 / B1_RATE).sqrt()
-}
-
-/// B1 current per unit of a unit-variance noise sample at sample rate `fs`
-/// (A): `σ = noise_density·√(fs/2)`. Valid for `fs` much lower than
-/// [`B1_RATE`].
+/// TR2 noise voltage per unit of a unit-variance noise sample at sample rate
+/// `fs` (V): `σ = TR2_DENSITY·√(fs/2)`.
 pub fn noise_amp(fs: f64) -> f64 {
-    noise_density() * (fs / 2.0).sqrt()
+    TR2_DENSITY * (fs / 2.0).sqrt()
 }
 
 /// Unit-variance white noise for the noise voices.
